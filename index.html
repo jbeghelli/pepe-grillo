@@ -58,7 +58,8 @@ li{display:flex;gap:4px;align-items:flex-start;border-bottom:1px solid var(--lin
 .tx small{display:block;font-size:14px;color:var(--soft);white-space:pre-line}
 .tx .late{color:var(--red);font-weight:700}.tx .hoy{color:var(--ink);font-weight:700}
 .empty{color:var(--soft);padding:16px 0;margin:0}
-details{border-top:1px solid var(--line);padding-block:10px 60px}
+#cuenta{border-top:1px solid var(--line);padding-block:12px 40px;color:var(--soft)}#cuenta p{margin:0;flex:1 1 200px;overflow-wrap:anywhere}
+details{border-top:1px solid var(--line);padding-block:10px 24px}
 summary{cursor:pointer;font-weight:700;padding:10px 0}
 #done .tx{color:var(--soft);text-decoration:line-through}#done small{text-decoration:none;display:inline-block;width:100%}
 dialog{border:0;border-radius:20px;background:var(--bg);color:var(--ink);width:min(460px,calc(100vw - 32px));padding:22px}
@@ -78,9 +79,10 @@ dialog form{display:grid;gap:14px}dialog label{font-weight:700;display:grid;gap:
 @media(prefers-reduced-motion:no-preference){.pup{transition:transform .28s ease-out}.b1,.b2,.cab,.a1,.a2{transition:transform .45s cubic-bezier(.3,1.5,.5,1)}.lid{transition:transform .09s}
 [data-m=espera] .man{animation:tap 2.8s infinite}[data-m=feliz] .cab{animation:hop .45s ease-out 2}
 @keyframes tap{0%,60%,72%,84%,100%{transform:none}66%,78%,90%{transform:translateY(-8px)}}@keyframes hop{50%{transform:translateY(-12px)}}}
-#cta{background:var(--desk2);color:#fff}#cta .in{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding-block:10px}#cta p{margin:0;flex:1 1 220px}#cta button{background:#ffc533;color:#2f1629}
+.fr{background:var(--desk2);color:#fff}.fr .in{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding-block:10px}.fr p{margin:0;flex:1 1 220px}.fr button{background:#ffc533;color:#2f1629}
 </style></head><body>
-<div id="cta" hidden><div class="in"><p></p><button type="button"></button></div></div>
+<div id="nubecta" class="fr" hidden><div class="in"><p>Conecta tu cuenta de Google para ver la misma lista en todos tus equipos.</p><button type="button" id="entrar">Conectar</button></div></div>
+<div id="cta" class="fr" hidden><div class="in"><p></p><button type="button"></button></div></div>
 <header class="wall"><div class="in">
 <div class="say"><h1>Pepe Grillo</h1><div class="bub" id="say" role="status">Déjame abrir el libro de pendientes…</div><button id="now" type="button" hidden>¿Qué hago ahora?</button></div>
 <svg id="pepe" data-m="espera" viewBox="0 0 340 340" role="img" aria-label="Un grillo recepcionista detrás del mesón">
@@ -115,6 +117,7 @@ dialog form{display:grid;gap:14px}dialog label{font-weight:700;display:grid;gap:
 <div class="bar row"><input id="q" type="search" placeholder="Buscar" aria-label="Buscar pendientes"></div>
 <div class="cols"><section><h2>Trabajo <b id="nt"></b></h2><ul id="trabajo"></ul></section><section><h2>Casa <b id="nc"></b></h2><ul id="casa"></ul></section></div>
 <details><summary id="ds">Hechos</summary><ul id="done"></ul><button id="wipe" type="button" class="del" hidden>Borrar todos los hechos</button></details>
+<div id="cuenta" class="row" hidden><p></p><button type="button" id="salir">Salir</button></div>
 </main>
 <dialog id="dlg" aria-labelledby="dt"><form id="ef"><h2 id="dt">Editar pendiente</h2>
 <label for="et">Pendiente<textarea id="et" rows="2" maxlength="500" required></textarea></label>
@@ -122,6 +125,7 @@ dialog form{display:grid;gap:14px}dialog label{font-weight:700;display:grid;gap:
 <label for="en">Nota<textarea id="en" rows="3" maxlength="4000"></textarea></label>
 <div class="row"><button type="button" class="del" id="ex">Borrar</button><button type="button" id="ec" style="margin-left:auto">Cancelar</button><button class="pri" style="margin:0">Guardar</button></div></form></dialog>
 <div id="toast" role="status" hidden><span></span><button type="button">Deshacer</button></div>
+<script src="config.js"></script>
 <script src="libro.js"></script>
 <script>
 {
@@ -228,14 +232,33 @@ ci.onclick=async()=>{if(!inst)return;const e=inst;inst=null;cta.hidden=true;awai
 addEventListener('appinstalled',()=>cta.hidden=true);
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)pinta()});
-(async()=>{
-  const slow=setTimeout(()=>{if(state==='load'){state='slow';habla()}},10000);
-  let db=null;try{db=window.abrirLibro()}catch{}
-  if(!db){clearTimeout(slow);state='err';habla();return}
-  col=db.collection('pendientes');
-  col.onSnapshot(s=>{if(s.metadata.fromCache&&s.empty)return;clearTimeout(slow);state='ok';items=new Map(s.docs.map(d=>[d.id,{...d.data(),id:d.id}]));pinta()},
-    ()=>{clearTimeout(slow);col=null;state='err';habla()});
-})();
+// Abrir el libro: el de este equipo, o el de la cuenta si está conectada
+let suelta=null,turno=0;
+function abreLibro(db){
+  suelta?.();suelta=null;const t=++turno;state='load';
+  const slow=setTimeout(()=>{if(t===turno&&state==='load'){state='slow';habla()}},10000);
+  const falla=()=>{if(t!==turno)return;clearTimeout(slow);col=null;state='err';habla()};
+  try{col=db().collection('pendientes');
+    suelta=col.onSnapshot(s=>{if(t!==turno||s.metadata.fromCache&&s.empty)return;clearTimeout(slow);state='ok';items=new Map(s.docs.map(d=>[d.id,{...d.data(),id:d.id}]));pinta()},falla)}catch{falla()}
+}
+const local=()=>abreLibro(window.abrirLibro),CLAVE='pepe-pendientes';
+function conNube(){
+  let nube;
+  const usuario=async u=>{
+    $('nubecta').hidden=!!u;$('cuenta').hidden=!u;
+    if(!u){local();return}
+    $('cuenta').querySelector('p').textContent='Lista compartida con '+u.email;
+    abreLibro(()=>nube.libro(u));
+    // Lo anotado antes de conectar se suma a la lista compartida. Se borra de aquí solo cuando ya llegó.
+    try{const crudo=localStorage.getItem(CLAVE),d=JSON.parse(crudo||'{}'),n=Object.keys(d).length;
+      if(n){await nube.subir(u,d);if(localStorage.getItem(CLAVE)===crudo)localStorage.removeItem(CLAVE);toast(n===1?'Sumé 1 pendiente de este equipo':'Sumé '+n+' pendientes de este equipo')}
+    }catch{toast('No pude sumar los pendientes de este equipo. Siguen guardados aquí.')}
+  };
+  nube=window.abrirNube(window.PEPE_FIREBASE,{alCambiarUsuario:u=>queueMicrotask(()=>usuario(u)),alFallar:()=>toast('No se pudo guardar en tu cuenta. Revisa la lista.')});
+  $('entrar').onclick=()=>nube.entrar().catch(e=>{if(!/popup-closed|cancelled-popup/.test(e.code))toast(e.code==='auth/popup-blocked'?'El navegador bloqueó la ventana de Google. Permítela e inténtalo de nuevo.':'No pude conectar tu cuenta. Inténtalo de nuevo.')});
+  $('salir').onclick=async()=>{suelta?.();suelta=null;turno++;try{await nube.salir()}finally{location.reload()}};
+}
+if(window.PEPE_FIREBASE){const j=document.createElement('script');j.src='nube.js';j.onload=conNube;j.onerror=local;document.head.append(j)}else local();
 }
 </script>
 </body></html>
