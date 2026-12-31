@@ -24,7 +24,7 @@ button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:8px 16
 .say{align-self:center;padding-block:28px}
 .bub{position:relative;background:var(--bub);border-radius:20px;padding:16px 20px;margin:16px 0 12px;font-size:18px;line-height:1.4;overflow-wrap:anywhere;min-height:84px}
 .bub:after{content:"";position:absolute;right:-14px;bottom:26px;border:9px solid transparent;border-left:16px solid var(--bub);border-right:0}
-#now{background:var(--desk);color:#fff}
+#now{background:var(--desk);color:#fff}#ir{border:2px solid currentColor}#ph{scroll-margin-top:16px;outline-offset:6px}
 svg{display:block;width:100%;height:auto}
 .desk{background:var(--desk);border-top:12px solid var(--desk2);color:#fff;padding-block:20px 22px}
 form.in{display:grid;gap:12px}
@@ -92,7 +92,7 @@ dialog form{display:grid;gap:14px}dialog label{font-weight:700;display:grid;gap:
 <div id="nubecta" class="fr" hidden><div class="in"><p>Conecta tu cuenta de Google para ver la misma lista en todos tus equipos.</p><button type="button" id="entrar">Conectar</button></div></div>
 <div id="cta" class="fr" hidden><div class="in"><p></p><button type="button"></button></div></div>
 <header class="wall"><div class="in">
-<div class="say"><h1>Pepe Grillo</h1><div class="bub" id="say" role="status">Déjame abrir el libro de pendientes…</div><button id="now" type="button" hidden>¿Qué hago ahora?</button></div>
+<div class="say"><h1>Pepe Grillo</h1><div class="bub" id="say" role="status">Déjame abrir el libro de pendientes…</div><div class="row"><button id="now" type="button" hidden>¿Qué hago ahora?</button><button id="ir" type="button">Proyectos especiales</button></div></div>
 <svg id="pepe" data-m="espera" viewBox="0 0 340 340" role="img" aria-label="Un grillo recepcionista detrás del mesón">
 <g class="mue"><g fill="var(--wall2)"><rect x="8" y="24" width="324" height="196" rx="10"/></g>
 <g fill="var(--wall)"><rect x="20" y="36" width="66" height="50" rx="5"/><rect x="20" y="96" width="66" height="50" rx="5"/><rect x="20" y="156" width="66" height="52" rx="5"/><rect x="254" y="36" width="66" height="50" rx="5"/><rect x="254" y="96" width="66" height="50" rx="5"/><rect x="254" y="156" width="66" height="52" rx="5"/></g>
@@ -124,7 +124,7 @@ dialog form{display:grid;gap:14px}dialog label{font-weight:700;display:grid;gap:
 <main class="in">
 <div class="bar row"><input id="q" type="search" placeholder="Buscar" aria-label="Buscar pendientes"></div>
 <div class="cols"><section><h2>Trabajo <b id="nt"></b></h2><ul id="trabajo"></ul></section><section><h2>Casa <b id="nc"></b></h2><ul id="casa"></ul></section></div>
-<section class="cols pr" id="pr" aria-labelledby="ph"><div class="tit"><h2 id="ph">Proyectos especiales</h2><button type="button" class="pri2" id="np">Nuevo proyecto</button></div></section>
+<section class="cols pr" id="pr" aria-labelledby="ph"><div class="tit"><h2 id="ph" tabindex="-1">Proyectos especiales</h2><button type="button" class="pri2" id="np">Nuevo proyecto</button></div></section>
 <details><summary id="ds">Hechos</summary><ul id="done"></ul><button id="wipe" type="button" class="del" hidden>Borrar todos los hechos</button></details>
 <div id="cuenta" class="row" hidden><p></p><button type="button" id="salir">Salir</button></div>
 </main>
@@ -242,7 +242,7 @@ function tarjeta(id){
     ul.replaceChildren(...v.map(x=>{const f=fila(x);if(x.hecho)f.className='ya';return f}))}};
 }
 function pintaProys(q){
-  const ps=proys(),pr=$('pr'),vivos=new Set(ps.map(p=>p.id));$('np').disabled=state!=='ok';
+  const ps=proys(),pr=$('pr'),vivos=new Set(ps.map(p=>p.id));$('np').disabled=state!=='ok';$('ir').textContent='Proyectos especiales'+(ps.length?' ('+ps.length+')':'');
   for(const[id,t]of tarj)if(!vivos.has(id)){t.c.remove();tarj.delete(id)}
   let antes=pr.firstElementChild;
   for(const p of ps){if(!tarj.has(p.id))tarj.set(p.id,tarjeta(p.id));const t=tarj.get(p.id);t.pon(p,q);if(antes.nextElementSibling!==t.c)antes.after(t.c);antes=t.c}
@@ -260,6 +260,7 @@ async function borrar(xs,m){let c=[];xs=[...new Set(xs.flatMap(x=>esProy(x)?[...
 function abrir(x){editing=x;const py=esProy(x),pa=!!padre(x),nu=!x.id;
   $('dt').textContent=nu?'Nuevo proyecto':py?'Editar proyecto':pa?'Editar de la lista':'Editar pendiente';$('etl').textContent=py?'Nombre del proyecto':pa?'Qué falta':'Pendiente';
   $('ell').hidden=pa;$('epl').hidden=!nu;$('enl').hidden=nu;$('ex').hidden=nu;$('ex').textContent=py?'Borrar proyecto':'Borrar';$('eg').textContent=nu?'Crear':'Guardar';$('ep').value='';$('et').value=x.texto;$('el').value=x.lugar==='casa'?'casa':'trabajo';$('ed').value=x.fecha||'';$('en').value=x.nota||'';$('dlg').showModal()}
+$('ir').onclick=()=>{$('ph').focus({preventScroll:true});$('ph').scrollIntoView({behavior:quieto.matches?'auto':'smooth'})};
 $('np').onclick=()=>abrir({tipo:'proyecto',texto:'',lugar:$('lc').checked?'casa':'trabajo'});
 $('ec').onclick=()=>$('dlg').close();
 $('ex').onclick=()=>{$('dlg').close();borrar([editing],esProy(editing)?'Proyecto borrado':'Borrado')};
