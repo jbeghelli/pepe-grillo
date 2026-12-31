@@ -1,6 +1,6 @@
 # Pepe Grillo
 
-App web instalable que agrupa pendientes del trabajo y de la casa. No tiene pasos de compilación: son archivos estáticos.
+App web instalable que agrupa pendientes del trabajo y de la casa, y proyectos especiales con su propia lista para chequear. No tiene pasos de compilación: son archivos estáticos.
 
 - `index.html`: la app completa.
 - `libro.js`: guarda los pendientes en el equipo, con `localStorage`, mientras no haya cuenta conectada.

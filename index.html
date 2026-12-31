@@ -58,6 +58,14 @@ li{display:flex;gap:4px;align-items:flex-start;border-bottom:1px solid var(--lin
 .tx small{display:block;font-size:14px;color:var(--soft);white-space:pre-line}
 .tx .late{color:var(--red);font-weight:700}.tx .hoy{color:var(--ink);font-weight:700}
 .empty{color:var(--soft);padding:16px 0;margin:0}
+.cols.pr{padding-top:0;align-items:start}.pr .tit{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;border-bottom:3px solid var(--ink);padding-bottom:8px}.pr .tit h2{border:0;padding:0}.pr .empty{grid-column:1/-1;padding:0}
+.py{border:2px solid var(--line);border-radius:16px;padding:4px 14px 12px}
+.ab{width:100%;text-align:left;font-weight:400;padding:10px 0;display:grid;grid-template-columns:minmax(0,1fr) auto 14px;gap:0 12px;align-items:baseline}
+.ab strong{font:600 20px/1.2 Fredoka,Nunito,sans-serif;overflow-wrap:anywhere}.ab span{color:var(--soft);white-space:nowrap}.ab em{width:9px;height:9px;border:solid var(--ink);border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translateY(-3px)}.ab[aria-expanded=true] em{transform:rotate(-135deg) translate(-2px,-2px)}
+.ab small{grid-column:1/-1;font-size:14px;color:var(--soft)}.ab .late{color:var(--red);font-weight:700}.ab .hoy{color:var(--ink);font-weight:700}
+.av{height:10px;border-radius:5px;background:var(--line);overflow:hidden}.av i{display:block;height:100%;background:#3f8a35;border-radius:5px}
+.cu{padding-top:10px}.cu .nota{margin:0 0 6px;color:var(--soft);white-space:pre-line;overflow-wrap:anywhere}.cu li.ya .tx{color:var(--soft)}.cu li.ya .tx span{text-decoration:line-through}
+.cu form{display:flex;gap:8px;align-items:flex-end;margin:12px 0 4px}.cu textarea{flex:1;resize:none;min-height:48px}.pri2{background:#ffc533;color:#2f1629}.cu .pie{justify-content:space-between}.cu .pie button{padding-inline:4px}.cu .pie .pri2{padding-inline:16px}
 #cuenta{border-top:1px solid var(--line);padding-block:12px 40px;color:var(--soft)}#cuenta p{margin:0;flex:1 1 200px;overflow-wrap:anywhere}
 details{border-top:1px solid var(--line);padding-block:10px 24px}
 summary{cursor:pointer;font-weight:700;padding:10px 0}
@@ -116,14 +124,16 @@ dialog form{display:grid;gap:14px}dialog label{font-weight:700;display:grid;gap:
 <main class="in">
 <div class="bar row"><input id="q" type="search" placeholder="Buscar" aria-label="Buscar pendientes"></div>
 <div class="cols"><section><h2>Trabajo <b id="nt"></b></h2><ul id="trabajo"></ul></section><section><h2>Casa <b id="nc"></b></h2><ul id="casa"></ul></section></div>
+<section class="cols pr" id="pr" aria-labelledby="ph"><div class="tit"><h2 id="ph">Proyectos especiales</h2><button type="button" class="pri2" id="np">Nuevo proyecto</button></div></section>
 <details><summary id="ds">Hechos</summary><ul id="done"></ul><button id="wipe" type="button" class="del" hidden>Borrar todos los hechos</button></details>
 <div id="cuenta" class="row" hidden><p></p><button type="button" id="salir">Salir</button></div>
 </main>
 <dialog id="dlg" aria-labelledby="dt"><form id="ef"><h2 id="dt">Editar pendiente</h2>
-<label for="et">Pendiente<textarea id="et" rows="2" maxlength="500" required></textarea></label>
-<div class="two"><label for="el">Lugar<select id="el"><option value="trabajo">Trabajo</option><option value="casa">Casa</option></select></label><label for="ed">Fecha<input id="ed" type="date"></label></div>
-<label for="en">Nota<textarea id="en" rows="3" maxlength="4000"></textarea></label>
-<div class="row"><button type="button" class="del" id="ex">Borrar</button><button type="button" id="ec" style="margin-left:auto">Cancelar</button><button class="pri" style="margin:0">Guardar</button></div></form></dialog>
+<label for="et"><span id="etl">Pendiente</span><textarea id="et" rows="2" maxlength="500" required></textarea></label>
+<div class="two"><label for="el" id="ell">Lugar<select id="el"><option value="trabajo">Trabajo</option><option value="casa">Casa</option></select></label><label for="ed">Fecha<input id="ed" type="date"></label></div>
+<label for="ep" id="epl">¿Qué necesita?<textarea id="ep" rows="5" maxlength="8000" placeholder="Una cosa por línea"></textarea></label>
+<label for="en" id="enl">Nota<textarea id="en" rows="3" maxlength="4000"></textarea></label>
+<div class="row"><button type="button" class="del" id="ex">Borrar</button><button type="button" id="ec" style="margin-left:auto">Cancelar</button><button class="pri" id="eg" style="margin:0">Guardar</button></div></form></dialog>
 <div id="toast" role="status" hidden><span></span><button type="button">Deshacer</button></div>
 <script src="config.js"></script>
 <script src="libro.js"></script>
@@ -164,12 +174,19 @@ function reposo(){clearTimeout(gt);if(ocupado){gesto('atento');return}
 (function pestanea(){setTimeout(()=>{if(!quieto.matches&&!document.hidden){pp.classList.add('pest');setTimeout(()=>pp.classList.remove('pest'),130)}pestanea()},2200+Math.random()*3200)})();
 $('new').addEventListener('focus',()=>{ocupado=true;gesto('atento')});$('new').addEventListener('blur',()=>{ocupado=false;gesto('espera',900)});
 reposo();
-let col=null,items=new Map(),state='load',pick=-1,editing=null,undo=null,tt;
+let busy=false,col=null,items=new Map(),state='load',pick=-1,editing=null,undo=null,tt;
 const orden=(a,b)=>(a.fecha||'9')<(b.fecha||'9')?-1:(a.fecha||'9')>(b.fecha||'9')?1:(a.creado||0)-(b.creado||0);
-const abiertos=()=>[...items.values()].filter(x=>!x.hecho).sort(orden);
+// Un proyecto es un registro con tipo 'proyecto'; cada cosa de su lista es otro registro con proyecto: <id>.
+// Si el proyecto ya no existe, sus cosas se muestran como pendientes normales.
+const esProy=x=>x.tipo==='proyecto',padre=x=>{const p=x.proyecto&&items.get(x.proyecto);return p&&esProy(p)?p:null};
+const pasos=p=>[...items.values()].filter(x=>x.proyecto===p.id).sort((a,b)=>(a.creado||0)-(b.creado||0));
+const proys=()=>[...items.values()].filter(x=>esProy(x)&&!x.hecho).sort(orden);
+const abiertos=()=>[...items.values()].filter(x=>!x.hecho&&!esProy(x)&&!padre(x)).sort(orden);
+// De cada proyecto entran a la conversación lo que tiene fecha y lo primero que falta.
+const siguientes=()=>proys().flatMap(p=>{const f=pasos(p).filter(x=>!x.hecho);return f.filter((x,i)=>!i||x.fecha)});
 const el=(t,c,s)=>{const e=document.createElement(t);if(c)e.className=c;if(s!=null)e.textContent=s;return e};
 function fila(x){
-  const li=el('li'),b=el('button','ck'+(x.hecho?' ok':'')),t=el('button','tx',x.texto);
+  const li=el('li'),b=el('button','ck'+(x.hecho?' ok':'')),t=el('button','tx');t.append(el('span','',(esProy(x)?'Proyecto: ':'')+x.texto));
   b.type=t.type='button';b.append(el('i'));b.dataset.k='c'+x.id;t.dataset.k='t'+x.id;
   b.setAttribute('aria-label',(x.hecho?'Volver a pendiente: ':'Marcar hecho: ')+x.texto);
   b.onclick=()=>marcar(x);t.onclick=()=>abrir(x);
@@ -180,42 +197,77 @@ function fila(x){
 }
 const pl=(n,a,b)=>n+' '+(n===1?a:b);
 function habla(){
-  const o=abiertos(),s=$('say');$('now').hidden=state!=='ok'||!o.length;
+  const so=abiertos(),py=proys(),o=[...so,...siguientes()].sort(orden),falta=py.flatMap(pasos).filter(x=>!x.hecho).length,s=$('say');$('now').hidden=state!=='ok'||!o.length;
   if(state==='load')return;
   if(state==='err'){s.textContent='No puedo abrir el libro de pendientes. Revisa que el navegador no esté en modo incógnito y vuelve a intentarlo.';return}
   if(state==='slow'){s.textContent='El libro está tardando en abrir. Puede ser la conexión; sigo intentando.';return}
-  if(!o.length){s.textContent=items.size?'No te queda nada pendiente. Hoy puedes dormir tranquilo.':'Bienvenido. Cuéntame qué tienes pendiente y yo te lo recuerdo.';return}
+  if(!o.length){s.textContent=py.length?'No te queda nada pendiente. Tus proyectos tienen todo chequeado o esperan su lista.':items.size?'No te queda nada pendiente. Hoy puedes dormir tranquilo.':'Bienvenido. Cuéntame qué tienes pendiente y yo te lo recuerdo.';return}
   if(pick>=0){const x=o[pick%o.length],n=x.fecha?diff(x.fecha):null;
-    s.textContent=(pick%o.length?'Si eso no se puede, sigue con «':'Parte por «')+x.texto+'». '+(n===null?(edad(x)>=7?'Lleva '+edad(x)+' días esperando y no tiene fecha.':'No tiene fecha, pero sacarlo ahora te libera.'):n<0?'Ya está atrasado.':n===0?'Es para hoy.':'Es para: '+cuando(x.fecha).toLowerCase()+'.');return}
+    s.textContent=(pick%o.length?'Si eso no se puede, sigue con «':'Parte por «')+x.texto+'»'+(padre(x)?', de tu proyecto «'+padre(x).texto+'»':'')+'. '+(n===null?(edad(x)>=7?'Lleva '+edad(x)+' días esperando y no tiene fecha.':'No tiene fecha, pero sacarlo ahora te libera.'):n<0?'Ya está atrasado.':n===0?'Es para hoy.':'Es para: '+cuando(x.fecha).toLowerCase()+'.');return}
   const late=o.filter(x=>x.fecha&&diff(x.fecha)<0).length,hoy=o.filter(x=>x.fecha&&diff(x.fecha)===0).length,p=[];
   if(late)p.push(pl(late,'atrasado','atrasados'));if(hoy)p.push(hoy+' para hoy');
-  const viejo=o.filter(x=>!x.fecha&&edad(x)>=7).sort((a,b)=>a.creado-b.creado)[0];
-  s.textContent='Tienes '+pl(o.length,'pendiente','pendientes')+(p.length?': '+p.join(' y ')+'.':', nada urgente para hoy.')+(!late&&!hoy&&viejo?' Eso sí, «'+viejo.texto+'» lleva '+edad(viejo)+' días esperando.':'');
+  const viejo=so.filter(x=>!x.fecha&&edad(x)>=7).sort((a,b)=>a.creado-b.creado)[0];
+  s.textContent='Tienes '+[so.length&&pl(so.length,'pendiente','pendientes'),falta&&pl(falta,'cosa','cosas')+' por chequear en '+pl(py.length,'proyecto','proyectos')].filter(Boolean).join(' y ')+(p.length?': '+p.join(' y ')+'.':', nada urgente para hoy.')+(!late&&!hoy&&viejo?' Eso sí, «'+viejo.texto+'» lleva '+edad(viejo)+' días esperando.':'');
 }
 function pinta(){
   const k=document.activeElement?.dataset?.k,q=norm($('q').value.trim()),ve=x=>!q||norm(x.texto+' '+(x.nota||'')).includes(q),o=abiertos();
   for(const[l,n]of[['trabajo','nt'],['casa','nc']]){const all=o.filter(x=>(x.lugar==='casa'?'casa':'trabajo')===l),v=all.filter(ve);
     $(n).textContent=state==='ok'?all.length:'';
     $(l).replaceChildren(...(v.length?v.map(fila):state==='ok'?[el('li','empty',q?'Nada con esa búsqueda.':l==='casa'?'Nada pendiente en la casa.':'Nada pendiente en el trabajo.')]:[]))}
-  const d=[...items.values()].filter(x=>x.hecho).sort((a,b)=>(b.hechoEl||0)-(a.hechoEl||0));
+  const d=[...items.values()].filter(x=>x.hecho&&!padre(x)).sort((a,b)=>(b.hechoEl||0)-(a.hechoEl||0));
+  pintaProys(q);
   $('ds').textContent='Hechos'+(d.length?' ('+d.length+')':'');$('done').replaceChildren(...d.filter(ve).slice(0,100).map(fila));$('wipe').hidden=!d.length;
   if(k)[...document.querySelectorAll('[data-k]')].find(e=>e.dataset.k===k)?.focus({preventScroll:true});
   habla();
+}
+// Cada tarjeta se crea una vez y después solo se actualiza: así no se borra lo que estás escribiendo cuando llega un cambio de otro equipo.
+const tarj=new Map();let abre=new Set();try{abre=new Set(JSON.parse(localStorage.getItem('pepe-proyectos')||'[]'))}catch{}
+const alterna=(id,v)=>{abre[v?'add':'delete'](id);try{localStorage.setItem('pepe-proyectos',JSON.stringify([...abre]))}catch{}};
+const lineas=v=>v.split('\n').map(s=>s.replace(/^\s*(?:[-*•]|\[[ x]?\])\s+/i,'').trim()).filter(Boolean);
+async function sumar(p,ls){const t0=Date.now();let n=0;
+  await guarda(async()=>{for(const s of ls){await col.doc().set({texto:(fecha(s)?limpia(s):s).slice(0,500),proyecto:p.id,lugar:p.lugar,fecha:fecha(s),nota:'',hecho:false,hechoEl:0,creado:t0+n});n++}});return n}
+function tarjeta(id){
+  const c=el('article','py'),a=el('button','ab'),nom=el('strong'),cta=el('span'),inf=el('small'),av=el('div','av'),ba=el('i'),cu=el('div','cu'),no=el('p','nota'),ul=el('ul'),fo=el('form'),ta=el('textarea'),ok=el('button','pri2','Agregar'),pie=el('div','row pie'),ed=el('button','','Editar proyecto'),li=el('button','','Terminar proyecto');
+  a.type=ed.type=li.type='button';cu.id='cu-'+id;a.setAttribute('aria-controls',cu.id);a.append(nom,cta,el('em'),inf);av.append(ba);av.setAttribute('role','progressbar');av.setAttribute('aria-label','Avance');
+  ta.rows=1;ta.maxLength=8000;ta.placeholder='Agregar a la lista';fo.append(ta,ok);pie.append(ed,li);cu.append(no,ul,fo,pie);c.append(a,av,cu);
+  a.onclick=()=>{alterna(id,!abre.has(id));pinta()};ed.onclick=()=>abrir(items.get(id));li.onclick=()=>marcar(items.get(id));
+  ta.oninput=()=>{ta.style.height='';ta.style.height=Math.min(ta.scrollHeight+4,220)+'px'};
+  ta.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&matchMedia('(pointer:fine)').matches){e.preventDefault();fo.requestSubmit()}};
+  fo.onsubmit=async e=>{e.preventDefault();const ls=lineas(ta.value);ta.focus();if(!ls.length||ok.disabled)return;ok.disabled=true;ta.value='';ta.oninput();const n=await sumar(items.get(id),ls);ok.disabled=false;if(n<ls.length)ta.value=[...ls.slice(n),ta.value].filter(Boolean).join('\n');else gesto('feliz',1400)};
+  return{c,pon(p,q){const ps=pasos(p),h=ps.filter(x=>x.hecho).length,ve=x=>!q||norm(x.texto+' '+(x.nota||'')).includes(q),suyo=!q||norm(p.texto+' '+(p.nota||'')).includes(q),v=suyo?ps:ps.filter(ve),ab=abre.has(id)||!!q&&!suyo,todo=ps.length&&h===ps.length;
+    c.hidden=!suyo&&!v.length;nom.textContent=p.texto;cta.textContent=ps.length?h+' de '+ps.length:'';a.setAttribute('aria-expanded',ab);cu.hidden=!ab;
+    inf.className=!p.fecha?'':diff(p.fecha)<0?'late':diff(p.fecha)===0?'hoy':'';inf.textContent=(p.lugar==='casa'?'Casa':'Trabajo')+(p.fecha?' · '+cuando(p.fecha):'')+(todo?' · Todo chequeado':'');
+    av.hidden=!ps.length;ba.style.width=(ps.length?h/ps.length*100:0)+'%';av.setAttribute('aria-valuemax',ps.length||1);av.setAttribute('aria-valuenow',h);
+    no.hidden=!p.nota;no.textContent=p.nota||'';ta.setAttribute('aria-label','Agregar a '+p.texto);li.className=todo?'pri2':'';
+    ul.replaceChildren(...v.map(x=>{const f=fila(x);if(x.hecho)f.className='ya';return f}))}};
+}
+function pintaProys(q){
+  const ps=proys(),pr=$('pr'),vivos=new Set(ps.map(p=>p.id));$('np').disabled=state!=='ok';
+  for(const[id,t]of tarj)if(!vivos.has(id)){t.c.remove();tarj.delete(id)}
+  let antes=pr.firstElementChild;
+  for(const p of ps){if(!tarj.has(p.id))tarj.set(p.id,tarjeta(p.id));const t=tarj.get(p.id);t.pon(p,q);if(antes.nextElementSibling!==t.c)antes.after(t.c);antes=t.c}
+  pr.querySelector('.empty')?.remove();
+  if(state==='ok'&&!ps.some(p=>!tarj.get(p.id).c.hidden))pr.append(el('p','empty',q?'Ningún proyecto con esa búsqueda.':'Para lo que necesita muchas cosas, como una mudanza o un evento. Crea el proyecto, haz su lista y ve chequeando.'));
 }
 function toast(m,u){clearTimeout(tt);undo=u||null;const t=$('toast');t.children[0].textContent=m;t.children[1].hidden=!u;t.hidden=false;tt=setTimeout(()=>t.hidden=true,u?8000:5000)}
 $('toast').children[1].onclick=()=>{$('toast').hidden=true;undo&&undo()};
 const cuerpo=({id,...r})=>r;
 async function guarda(f){if(!col){toast('Todavía no puedo guardar. Espera un momento.');return false}try{await f();return true}catch(e){toast('No se guardó. Inténtalo de nuevo.');return false}}
-async function marcar(x){const h=!x.hecho;pick=-1;if(await guarda(()=>col.doc(x.id).update({hecho:h,hechoEl:h?Date.now():0}))&&h){gesto('feliz',1600);toast('Hecho',()=>guarda(()=>col.doc(x.id).update({hecho:false,hechoEl:0})))}}
-async function borrar(xs,m){let c=[];await guarda(async()=>{for(const x of xs){await col.doc(x.id).delete();c.push(x)}});
-  if(c.length===xs.length)toast(m,()=>guarda(async()=>{for(const x of c)await col.doc(x.id).set(cuerpo(x))}))}
-function abrir(x){editing=x;$('et').value=x.texto;$('el').value=x.lugar==='casa'?'casa':'trabajo';$('ed').value=x.fecha||'';$('en').value=x.nota||'';$('dlg').showModal()}
+async function marcar(x){const h=!x.hecho;pick=-1;if(await guarda(()=>col.doc(x.id).update({hecho:h,hechoEl:h?Date.now():0}))&&h){gesto('feliz',1600);toast(esProy(x)?'Proyecto terminado':'Hecho',()=>guarda(()=>col.doc(x.id).update({hecho:false,hechoEl:0})))}}
+async function borrar(xs,m){let c=[];xs=[...new Set(xs.flatMap(x=>esProy(x)?[...pasos(x),x]:[x]))]; // con el proyecto se va su lista
+  await guarda(async()=>{for(const x of xs){await col.doc(x.id).delete();c.push(x)}});
+  if(c.length===xs.length)toast(m,()=>guarda(async()=>{for(const x of c.reverse())await col.doc(x.id).set(cuerpo(x))}))}
+function abrir(x){editing=x;const py=esProy(x),pa=!!padre(x),nu=!x.id;
+  $('dt').textContent=nu?'Nuevo proyecto':py?'Editar proyecto':pa?'Editar de la lista':'Editar pendiente';$('etl').textContent=py?'Nombre del proyecto':pa?'Qué falta':'Pendiente';
+  $('ell').hidden=pa;$('epl').hidden=!nu;$('enl').hidden=nu;$('ex').hidden=nu;$('ex').textContent=py?'Borrar proyecto':'Borrar';$('eg').textContent=nu?'Crear':'Guardar';$('ep').value='';$('et').value=x.texto;$('el').value=x.lugar==='casa'?'casa':'trabajo';$('ed').value=x.fecha||'';$('en').value=x.nota||'';$('dlg').showModal()}
+$('np').onclick=()=>abrir({tipo:'proyecto',texto:'',lugar:$('lc').checked?'casa':'trabajo'});
 $('ec').onclick=()=>$('dlg').close();
-$('ex').onclick=()=>{$('dlg').close();borrar([editing],'Borrado')};
+$('ex').onclick=()=>{$('dlg').close();borrar([editing],esProy(editing)?'Proyecto borrado':'Borrado')};
 $('wipe').onclick=()=>borrar([...items.values()].filter(x=>x.hecho),'Hechos borrados');
-$('ef').onsubmit=async e=>{e.preventDefault();const t=$('et').value.trim();if(!t)return;
+$('ef').onsubmit=async e=>{e.preventDefault();const t=$('et').value.trim();if(!t||busy)return;
+  if(!editing.id){busy=true;const d=col?.doc(),p={tipo:'proyecto',texto:t,lugar:$('el').value,fecha:$('ed').value,nota:'',hecho:false,hechoEl:0,creado:Date.now()},ls=lineas($('ep').value);
+    if(d)alterna(d.id,true);if(await guarda(()=>d.set(p))){$('dlg').close();const n=await sumar({...p,id:d.id},ls);toast(n<ls.length?'Se guardaron '+n+' de '+ls.length+' cosas de la lista.':'Proyecto creado');gesto('feliz',1400);tarj.get(d.id)?.c.scrollIntoView({block:'nearest'})}busy=false;return}
   if(await guarda(()=>col.doc(editing.id).update({texto:t,lugar:$('el').value,fecha:$('ed').value,nota:$('en').value.trim()})))$('dlg').close()};
-let busy=false;
 $('f').onsubmit=async e=>{e.preventDefault();if(busy)return;const ls=$('new').value.split('\n').map(s=>s.replace(/^\s*[-*•]\s+/,'').trim()).filter(Boolean);if(!ls.length){$('new').focus();return}
   busy=true;const lugar=$('lc').checked?'casa':'trabajo',t0=Date.now();let n=0;pick=-1;$('new').value='';
   await guarda(async()=>{for(const s of ls){await col.doc().set({texto:(fecha(s)?limpia(s):s).slice(0,500),lugar,fecha:fecha(s),nota:'',hecho:false,hechoEl:0,creado:t0+n});n++}});
